@@ -1,51 +1,51 @@
-# 英文国际化：接入进度
+# Internacionalização em inglês: progresso da integração
 
-采用 i18next + react-i18next，保留 Next 静态导出及现有 URL。Go 服务继续提供同一份静态文件。
+Utiliza i18next + react-i18next, mantendo a exportação estática do Next e as URLs existentes. O serviço Go continua a fornecer o mesmo arquivo estático.
 
-范围更新（2026-11-10）：按用户要求，AI 输出和提示词不纳入国际化。继续处理界面、非 AI 系统文案、内置展示说明、导出固定文案与通知；不修改模型输出正文和提示词。
+Atualização do escopo (2026-11-10): conforme solicitado pelo usuário, as saídas de IA e os prompts não fazem parte da internacionalização. Continua-se a tratar a interface, textos de sistema não relacionados a IA, descrições de exibição incorporadas, textos fixos de exportação e notificações; não se modificam o corpo das saídas do modelo nem os prompts.
 
-## 已接入
+## Já integrado
 
-- 登录、初始化、使用须知、账户操作、侧栏导航、页面搜索、主题与布局控件。
-- 登录前及全局顶栏右上角的语言选择；浏览器记忆选择、跨标签页同步、网页 lang/title/description 更新。
-- 通用状态、分页、日期/时间控件及部分基础组件的辅助文案。
-- 九类 `@` 引用的中英文搜索别名与显示名称。新文本使用 `@[finding#123 名称]` 等稳定 kind；前后端继续识别历史中文格式。
-- 认证及 HTTP Basic Auth 接口增加 `code`/`params`，保留旧 `error` 字段；前端保留原错误消息作为未知错误码的回退。
-- 系统设置各分类及搜索、版本与更新、访问验证、代理池、出口 IP、运行时开关、快捷键等固定界面文案；设置搜索同时接受中英文。代理出口提醒增加结构化码，兼容旧提醒字符串。
-- 仪表盘固定标题、图例、统计标签、空态与相对时间；对话列表、创建/删除/重命名/置顶、输入区、附件操作、执行记录的固定标签、旁路问答、Todo 面板与审批定位提示。
-- 计划任务页的列表、创建/编辑表单、日期/时区、运行时间线、批量操作，以及名称/备注编辑器；已知后端提示和已保存历史系统文案在展示时按语言转换。
-- 任务列表、创建任务、分类管理、并发设置、归档/还原/删除确认、任务模板控件、LLM 配置链和任务级资产规则编辑器。AI 描述、目标、模板正文和上传清单协议保持原文。
-- 通知推送页的六类渠道表单、全局设置、过滤条件摘要、投递列表、状态与时间、常见校验错误及演示模式提示；Webhook 模板语法和第三方响应保留原文。
-- 数量文案的英文单复数；切换语言时设置表单不重新加载，已展开的执行记录按新语言显示标签，原始命令与输出保持原文。
+- Login, inicialização, aviso de uso, operações de conta, navegação da barra lateral, pesquisa de página, controles de tema e layout.
+- Seletor de idioma antes do login e no canto superior direito da barra superior global; memorização da escolha pelo navegador, sincronização entre abas, atualização de lang/title/description da página.
+- Textos auxiliares de estados genéricos, paginação, controles de data/hora e alguns componentes básicos.
+- Aliases de pesquisa e nomes de exibição em chinês e inglês para as nove categorias de referência `@`. Os novos textos usam kinds estáveis como `@[finding#123 名称]`; front-end e back-end continuam a reconhecer o formato chinês histórico.
+- Interfaces de autenticação e HTTP Basic Auth recebem `code`/`params`, mantendo o campo antigo `error`; o front-end mantém a mensagem de erro original como fallback para códigos de erro desconhecidos.
+- Textos fixos de interface das categorias de configurações do sistema e pesquisa, versão e atualização, verificação de acesso, pool de proxies, IP de saída, chaves de runtime, atalhos, etc.; a pesquisa de configurações aceita chinês e inglês. O aviso de saída de proxy recebe um código estruturado, compatível com a string de aviso antiga.
+- Títulos fixos do dashboard, legendas, rótulos de estatísticas, estados vazios e tempo relativo; lista de conversas, criação/exclusão/renomeação/fixação, área de entrada, operações de anexos, rótulos fixos do registro de execução, perguntas e respostas laterais, painel de Todo e dicas de localização de aprovação.
+- Lista, formulário de criação/edição, data/fuso horário, linha do tempo de execução, operações em lote e editor de nome/observações da página de tarefas agendadas; avisos conhecidos do back-end e textos de sistema históricos salvos são convertidos conforme o idioma na exibição.
+- Lista de tarefas, criação de tarefas, gestão de categorias, configurações de concorrência, confirmações de arquivamento/restauração/exclusão, controles de modelos de tarefa, cadeia de configuração de LLM e editor de regras de ativos por tarefa. Descrições de IA, objetivos, corpo dos modelos e protocolo de listas de upload permanecem no original.
+- Formulários dos seis tipos de canais da página de notificações push, configurações globais, resumo de condições de filtro, lista de entregas, status e horário, erros de validação comuns e aviso de modo de demonstração; a sintaxe de modelos de Webhook e as respostas de terceiros permanecem no original.
+- Singular e plural em inglês para textos de quantidade; ao trocar de idioma, os formulários de configuração não recarregam, os registros de execução expandidos exibem rótulos no novo idioma, e comandos e saídas originais permanecem no original.
 
-中文是默认语言。静态 HTML 和首次客户端渲染使用中文，挂载后读取 `localStorage.artex_locale`。保存过英文偏好的用户在刷新时可能短暂看到中文。
+O chinês é o idioma padrão. O HTML estático e a primeira renderização no cliente usam chinês; após a montagem, lê-se `localStorage.artex_locale`. Usuários que salvaram a preferência por inglês podem ver brevemente o chinês ao atualizar.
 
-## 页面覆盖（2026-11-10 本轮）
+## Cobertura de páginas (rodada de 2026-11-10)
 
-27 个主页面入口及任务详情 11 个标签页（含情报）已接入固定 UI 文案，详见 [逐页验收清单](./PAGE-AUDIT.md)。发现列表的四种视图、发现详情/归并详情、复测、证据、导出选项；资产、流量、请求重发、工具执行、LLM 录制、同步、工作空间；Agent/MCP/Skill/工具/LLM 编辑器、命令/资产拦截、审批记录和系统日志的界面标签也已迁移。
+As 27 entradas de páginas principais e as 11 abas de detalhes de tarefa (incluindo inteligência) já têm textos fixos de UI integrados; consulte a [lista de verificação página a página](./PAGE-AUDIT.md). As quatro visualizações da lista de descobertas, detalhes de descoberta/mesclagem, reteste, evidências, opções de exportação; ativos, tráfego, reenvio de requisições, execução de ferramentas, gravação de LLM, sincronização, workspace; rótulos de interface dos editores de Agent/MCP/Skill/ferramenta/LLM, interceptação de comandos/ativos, registros de aprovação e logs do sistema também foram migrados.
 
-补充约 2,000 条成对界面资源 `screen-catalog.json`。`useUITranslation()` 的 `ui` 随渲染语言更新，`liveUI` 用于稳定的轮询/请求回调。日期显示、探索图边标签、资产图文字、内置 Agent 默认名称及说明也随语言更新。用户编辑的 Agent 名称/说明保持原文。
+Foram adicionados cerca de 2.000 recursos de interface pareados em `screen-catalog.json`. O `ui` de `useUITranslation()` é atualizado conforme o idioma de renderização, e `liveUI` é usado para callbacks estáveis de polling/requisição. A exibição de datas, rótulos de arestas do grafo de exploração, textos do grafo de ativos, nomes e descrições padrão de Agents incorporados também são atualizados conforme o idioma. Nomes/descrições de Agents editados pelo usuário permanecem no original.
 
-已知固定校验错误与 Repeater 默认分组仅在展示边界转换，不翻译请求正文和协议。后台返回的其他系统事件、业务错误、导出文件固定标题/列名和默认通知正文仍需继续覆盖，不能据此宣称全站国际化完成。
+Erros de validação fixos conhecidos e o agrupamento padrão do Repeater são convertidos apenas na borda de exibição, sem traduzir corpos de requisição e protocolos. Outros eventos de sistema retornados pelo back-end, erros de negócio, títulos/colunas fixos de arquivos de exportação e corpos padrão de notificação ainda precisam ser cobertos; não se pode afirmar com base nisso que a internacionalização de todo o site está concluída.
 
-浏览器操作工具两次返回 `Local browser use is disabled in Work settings`（包括指定内置浏览器）。因此本轮实际逐页点击、打开全部弹窗、数据加载后的全量验收、窄屏和长英文布局均未完成。自动渲染测试检查初始页面、任务标签、带数据的漏洞表格和 Repeater；不能替代实际浏览器验收。
+A ferramenta de operação de navegador retornou duas vezes `Local browser use is disabled in Work settings` (incluindo ao especificar o navegador incorporado). Portanto, nesta rodada não foram concluídos o clique real página a página, a abertura de todos os modais, a aceitação completa após carregamento de dados, nem o layout em telas estreitas e com textos longos em inglês. Os testes de renderização automatizados verificam a página inicial, as abas de tarefas, a tabela de vulnerabilidades com dados e o Repeater; não substituem a aceitação em navegador real.
 
-## 后续开发约定
+## Convenções para desenvolvimento futuro
 
-- 在 `messages.ts`（或其拆分模块）同时登记中英文。组件内调用 `useTranslation()` 或 `useLiveTranslation()` 的 `t`，动态派生导航、状态和选项，避免模块级缓存译文。`t` 保留随语言变化的函数身份以兼容 React Compiler；仅生命周期回调使用稳定的 `liveT`，避免语言变化引起表单数据重载。
-- 对象 ID、枚举、API 字段、工具 key、DSL 与引用 kind 保持稳定。用户名称、备注、自定义模板、历史报告、请求响应和原始命令输出保持原文。
-- 使用 `useDateLocale()` 处理展示日期；存储日期、API 格式和时区语义保持原样。数量文案使用 `count` 和复数资源。
-- 审批解释在 `intercept/prompt.go` 仍按中文固定短语解析，按现有协议保留提示词与解析行为；只翻译界面上的固定标签。`[模型]`、人工审批来源、默认“新对话”和“超过”截断判断等历史约定在迁移展示文案时仍需保留兼容。执行记录已用稳定的 `command`/`output` 类型替代 `label === "命令"` 判断，避免英文标签影响命令提取。
-- 界面语言不会改变 AI 输出语言；AI 输出和提示词均在本次范围之外。
+- Registrar chinês e inglês simultaneamente em `messages.ts` (ou seus módulos separados). Nos componentes, chamar `t` de `useTranslation()` ou `useLiveTranslation()`, derivando dinamicamente navegação, estados e opções, evitando traduções em cache no nível do módulo. `t` mantém a identidade de função que varia com o idioma para compatibilidade com o React Compiler; apenas callbacks de ciclo de vida usam o `liveT` estável, evitando recarregamento de dados de formulário por mudança de idioma.
+- IDs de objeto, enums, campos de API, chaves de ferramentas, DSL e kinds de referência permanecem estáveis. Nomes de usuário, observações, modelos personalizados, relatórios históricos, requisições/respostas e saídas de comandos originais permanecem no original.
+- Usar `useDateLocale()` para exibir datas; datas armazenadas, formato de API e semântica de fuso horário permanecem como estão. Textos de quantidade usam `count` e recursos de plural.
+- A explicação de aprovação em `intercept/prompt.go` ainda é analisada por frases fixas em chinês; manter prompts e comportamento de análise conforme o protocolo existente; traduzir apenas os rótulos fixos da interface. Convenções históricas como `[模型]`, origem de aprovação manual, "nova conversa" padrão e a verificação de truncamento "超过" ainda precisam de compatibilidade ao migrar textos de exibição. O registro de execução já usa os tipos estáveis `command`/`output` em vez da verificação `label === "命令"`, evitando que rótulos em inglês afetem a extração de comandos.
+- O idioma da interface não altera o idioma das saídas de IA; saídas de IA e prompts estão fora do escopo desta vez.
 
-## 检查
+## Verificação
 
-在 `web` 目录执行 `npm run test:i18n`、`node --test src/lib/api-*.test.cjs`、`npx tsc --noEmit --incremental false`、`npm run build:static`。
+No diretório `web`, executar `npm run test:i18n`, `node --test src/lib/api-*.test.cjs`, `npx tsc --noEmit --incremental false`, `npm run build:static`.
 
-在仓库根目录执行 `go test ./server -run 'TestBasicAuth|TestEgress|TestChatMention|TestValidatePassword|TestProductError|TestPasswordValidationCodes' -count=1`。
+Na raiz do repositório, executar `go test ./server -run 'TestBasicAuth|TestEgress|TestChatMention|TestValidatePassword|TestProductError|TestPasswordValidationCodes' -count=1`.
 
-仍需在浏览器手动检查：登录/设置页切换，导航搜索，刷新与跨标签页记忆，九类引用与旧中文草稿，以及侧栏折叠和移动端布局。当前自动化检查不覆盖这些实际浏览器交互。新增 `screen-pages.test.cjs` 覆盖全部主页面英文初始渲染、中英往返切换、任务详情标签、填充数据的漏洞表格与 Repeater、固定文案资源存在性和用户内容保留。
+Ainda é necessário verificar manualmente no navegador: troca nas páginas de login/configurações, pesquisa de navegação, memorização após atualização e entre abas, as nove categorias de referência e rascunhos antigos em chinês, além do recolhimento da barra lateral e do layout móvel. As verificações automatizadas atuais não cobrem essas interações reais no navegador. O novo `screen-pages.test.cjs` cobre a renderização inicial em inglês de todas as páginas principais, a alternância ida e volta entre chinês e inglês, as abas de detalhes de tarefa, a tabela de vulnerabilidades e o Repeater com dados preenchidos, a existência dos recursos de texto fixo e a preservação de conteúdo do usuário.
 
-2026-11-10 补充检查：已迁移的计划任务、任务列表及通知页面增加硬编码文案和缺失资源键检查；覆盖计划窗口/历史系统消息、任务归档及清理摘要、通知字段与 Webhook 模板语法。浏览器自动化当前不可用，尚未完成实际点击和窄屏视觉验收。
+Verificação complementar de 2026-11-10: as páginas de tarefas agendadas, lista de tarefas e notificações já migradas receberam verificações de textos codificados e chaves de recursos ausentes; cobrem janelas/histórico de mensagens do sistema de agendamento, resumos de arquivamento e limpeza de tarefas, campos de notificação e sintaxe de modelos de Webhook. A automação de navegador está indisponível no momento, portanto ainda não foram concluídos cliques reais e aceitação visual em telas estreitas.
 
-本地演示补充：计划任务支持创建、编辑名称/备注、暂停/启用、删除和时间线；任务创建时附加的计划也会保存。演示任务的别名通过 numeric_id 对应到计划使用的数字编号，避免选择时产生 NaN。演示状态仅保存在当前运行时内存，不执行真实定时任务。
+Complemento da demonstração local: tarefas agendadas suportam criação, edição de nome/observações, pausa/ativação, exclusão e linha do tempo; agendamentos anexados na criação de tarefas também são salvos. Os aliases de tarefas de demonstração correspondem ao número usado pelo agendamento via numeric_id, evitando NaN na seleção. O estado da demonstração é mantido apenas na memória do runtime atual, sem executar tarefas agendadas reais.

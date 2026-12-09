@@ -1,43 +1,43 @@
-# 界面国际化逐页检查
+# Verificação de internacionalização da interface página por página
 
-更新：2026-11-10。范围：固定界面文字、标签、辅助说明、校验和日期显示。AI 提示词/输出、报告正文、用户数据、命令与请求响应保留原文。
+Atualizado: 2026-11-10. Escopo: textos fixos da interface, rótulos, textos auxiliares, validações e exibição de datas. Prompts/saídas de IA, corpo de relatórios, dados do usuário, comandos e respostas de requisição permanecem no original.
 
-**浏览器实际点击：全部待验收。** 当前工具禁止本地浏览器使用；指定内置浏览器同样返回禁用。以下“通过”仅指真实 React 组件在 Node 中的自动渲染，不代表浏览器布局、点击或数据加载后已验证。
+**Cliques reais no navegador: todos pendentes de aceitação.** A ferramenta atual proíbe o uso de navegador local; o navegador integrado especificado também retorna desabilitado. Os "aprovado" abaixo referem-se apenas à renderização automatizada de componentes React reais no Node, e não representam validação de layout, cliques ou carregamento de dados no navegador.
 
-| 页面 | 固定 UI 代码迁移 | 英文初始渲染及中英切换 | 实际点击 |
+| Página | Migração do código de UI fixa | Renderização inicial em inglês e alternância PT/EN | Cliques reais |
 | --- | --- | --- | --- |
-| 仪表盘 `/dashboard` | 已接入 | 通过 | 待验收 |
-| 对话 `/chat` | 已接入 | 通过 | 待验收 |
-| 任务 `/function/tasks` | 已接入 | 通过 | 待验收 |
-| 任务详情 `/function/tasks/detail` | 已接入 | 初始加载态通过；11 个子标签独立渲染通过；含情报空列表和带数据列表 | 待验收 |
-| 计划任务 `/function/schedules` | 已接入 | 通过 | 待验收 |
-| 发现 `/function/findings` | 已接入 | 通过；含带数据的表格单独检查 | 待验收 |
-| 发现详情 `/function/findings/detail` | 已接入 | 初始加载态通过 | 待验收 |
-| 归并详情 `/function/findings/case` | 已接入 | 初始加载态通过 | 待验收 |
-| 流量 `/function/traffic` | 已接入 | 通过 | 待验收 |
-| 请求重发 `/function/repeater` | 已接入 | 初始加载态、保存草稿及导航单独渲染通过 | 待验收 |
-| 工具执行 `/function/commands` | 已接入 | 通过 | 待验收 |
-| LLM 录制 `/function/llm-records` | 已接入 | 通过 | 待验收 |
-| 资产 `/function/assets` | 已接入 | 通过 | 待验收 |
-| 资产同步 `/function/sync` | 已接入 | 通过 | 待验收 |
-| 工作空间 `/function/workspace` | 已接入 | 通过 | 待验收 |
-| LLM `/system/llm` | 已接入 | 通过 | 待验收 |
-| Agent `/system/agents` | 已接入 | 通过 | 待验收 |
-| Agent 详情 `/system/agents/detail` | 已接入 | 通过 | 待验收 |
-| MCP `/system/mcp` | 已接入 | 通过 | 待验收 |
-| Skill `/system/skills` | 已接入 | 通过 | 待验收 |
-| 工具 `/system/tools` | 已接入 | 通过 | 待验收 |
-| 命令拦截 `/system/intercept` | 已接入 | 通过 | 待验收 |
-| 审批记录 `/system/intercept/approvals` | 已接入 | 通过；含旁路快捷问题中英文及原始问题提交检查 | 待验收 |
-| 资产拦截 `/system/intercept/assets` | 已接入 | 通过 | 待验收 |
-| 日志 `/system/logs` | 已接入 | 通过 | 待验收 |
-| 通知 `/system/notify` | 已接入 | 通过 | 待验收 |
-| 设置 `/system/settings` | 已接入 | 通过 | 待验收 |
+| Painel `/dashboard` | Integrado | Aprovado | Pendente de aceitação |
+| Conversa `/chat` | Integrado | Aprovado | Pendente de aceitação |
+| Tarefas `/function/tasks` | Integrado | Aprovado | Pendente de aceitação |
+| Detalhes da tarefa `/function/tasks/detail` | Integrado | Estado de carregamento inicial aprovado; renderização independente das 11 subabas aprovada; inclui lista de inteligência vazia e lista com dados | Pendente de aceitação |
+| Tarefas agendadas `/function/schedules` | Integrado | Aprovado | Pendente de aceitação |
+| Descobertas `/function/findings` | Integrado | Aprovado; inclui verificação separada de tabela com dados | Pendente de aceitação |
+| Detalhes da descoberta `/function/findings/detail` | Integrado | Estado de carregamento inicial aprovado | Pendente de aceitação |
+| Detalhes da consolidação `/function/findings/case` | Integrado | Estado de carregamento inicial aprovado | Pendente de aceitação |
+| Tráfego `/function/traffic` | Integrado | Aprovado | Pendente de aceitação |
+| Reenvio de requisição `/function/repeater` | Integrado | Renderização independente do estado de carregamento inicial, salvamento de rascunho e navegação aprovada | Pendente de aceitação |
+| Execução de ferramentas `/function/commands` | Integrado | Aprovado | Pendente de aceitação |
+| Gravação de LLM `/function/llm-records` | Integrado | Aprovado | Pendente de aceitação |
+| Ativos `/function/assets` | Integrado | Aprovado | Pendente de aceitação |
+| Sincronização de ativos `/function/sync` | Integrado | Aprovado | Pendente de aceitação |
+| Espaço de trabalho `/function/workspace` | Integrado | Aprovado | Pendente de aceitação |
+| LLM `/system/llm` | Integrado | Aprovado | Pendente de aceitação |
+| Agent `/system/agents` | Integrado | Aprovado | Pendente de aceitação |
+| Detalhes do Agent `/system/agents/detail` | Integrado | Aprovado | Pendente de aceitação |
+| MCP `/system/mcp` | Integrado | Aprovado | Pendente de aceitação |
+| Skill `/system/skills` | Integrado | Aprovado | Pendente de aceitação |
+| Ferramentas `/system/tools` | Integrado | Aprovado | Pendente de aceitação |
+| Interceptação de comandos `/system/intercept` | Integrado | Aprovado | Pendente de aceitação |
+| Registros de aprovação `/system/intercept/approvals` | Integrado | Aprovado; inclui verificação de perguntas rápidas de bypass em PT/EN e envio da pergunta original | Pendente de aceitação |
+| Interceptação de ativos `/system/intercept/assets` | Integrado | Aprovado | Pendente de aceitação |
+| Logs `/system/logs` | Integrado | Aprovado | Pendente de aceitação |
+| Notificações `/system/notify` | Integrado | Aprovado | Pendente de aceitação |
+| Configurações `/system/settings` | Integrado | Aprovado | Pendente de aceitação |
 
-任务详情子标签：会话、总览、探索图、播报、发现、复测、测试资产、资产覆盖图、拦截审批、报告、情报。情报复用共享 IntelligencePanel；已补充演示接口真实响应、注入加载后状态的列表渲染及异常响应提示检查。这些检查不代表浏览器实际点击。
+Subabas de detalhes da tarefa: Sessão, Visão geral, Grafo de exploração, Transmissão, Descobertas, Reteste, Ativos de teste, Mapa de cobertura de ativos, Aprovações de interceptação, Relatório, Inteligência. A aba Inteligência reutiliza o IntelligencePanel compartilhado; foram adicionadas verificações de resposta real da API de demonstração, renderização de lista com estado de carregamento injetado e aviso de resposta anômala. Essas verificações não representam cliques reais no navegador.
 
-资产覆盖图另有生命周期回归检查：使用真实组件的 effect/回调和模拟 G6 事件，覆盖视口初始化事件早于首次渲染、动态加载时离开、首次渲染前离开，以及居中/复位过程中离开。只在当前实例完成首次渲染后读取视口；退出时先解绑事件并清空引用。这些检查不包含真实画布的视觉或交互验收。
+O mapa de cobertura de ativos possui ainda uma verificação de regressão de ciclo de vida: usa effect/callbacks de componentes reais e eventos G6 simulados, cobrindo evento de inicialização de viewport anterior à primeira renderização, saída durante carregamento dinâmico, saída antes da primeira renderização e saída durante centralização/restauração. A viewport só é lida após a primeira renderização ser concluída na instância atual; ao sair, os eventos são desvinculados primeiro e as referências são limpas. Essas verificações não incluem aceitação visual ou de interação do canvas real.
 
-自动渲染检查发现并修复的遗漏：发现主页面、任务内发现、任务内复测的严重度选项仍从中文常量显示；日期辅助函数固定中文；探索图边文字在切换后缓存；Repeater 默认分组保留中文；内置 Agent 默认名称中文。原始数据不因此改写。
+Omissões encontradas e corrigidas pela verificação de renderização automatizada: opções de severidade na página principal de descobertas, nas descobertas dentro da tarefa e no reteste dentro da tarefa ainda eram exibidas a partir de constantes em chinês; funções auxiliares de data fixavam o chinês; textos de arestas do grafo de exploração ficavam em cache após a alternância; o agrupamento padrão do Repeater mantinha o chinês; o nome padrão do Agent integrado estava em chinês. Os dados originais não são reescritos por isso.
 
-剩余验收：逐个导航、筛选、打开详情、展开行、各新增/编辑/导出/删除确认弹窗，刷新后的语言记忆、窄屏及长英文；需要浏览器操作可用。后端业务错误/系统事件、CSV/Markdown 导出固定列名和默认推送正文另需补齐。日志正文保持原始记录，当前只翻译日志界面控件。
+Aceitação restante: navegar item por item, filtrar, abrir detalhes, expandir linhas, cada modal de confirmação de adição/edição/exportação/exclusão, memorização de idioma após atualização, telas estreitas e textos longos em inglês; é necessário ter operação de navegador disponível. Erros de negócio/eventos de sistema do backend, nomes fixos de colunas em exportações CSV/Markdown e corpo padrão de push ainda precisam ser complementados. O corpo dos logs mantém o registro original; atualmente apenas os controles da interface de logs são traduzidos.

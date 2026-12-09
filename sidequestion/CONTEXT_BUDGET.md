@@ -1,60 +1,60 @@
-# 旁路长对话与上下文预算
+# Conversas laterais longas e orçamento de contexto
 
-2026-09-11 修复。原实现将请求 JSON 的字符数直接视为 token，并继承主任务的 32K 输出预留，因此 HTML、JS 和工具结果较多时会提前拒绝正常旁路问题。
+Corrigido em 2026-09-11. A implementação original tratava diretamente a contagem de caracteres do JSON da requisição como tokens e herdava a reserva de saída de 32K da tarefa principal; por isso, quando havia muito HTML, JS e resultados de ferramentas, perguntas laterais normais eram rejeitadas antecipadamente.
 
-## 开源实现核对
+## Verificação de implementações open source
 
-- [Grok CLI 旁路上下文](https://github.com/superagent-ai/grok-cli/blob/fb97af83f06dca873281d60168430f06c8de6324/src/agent/agent.ts#L739)：从最近的用户、助手文本中摘取片段，字符预算约 2000，每条至多截取 400 字符。未在此路径维护连续旁路问答历史。
-- [Grok CLI 独立请求](https://github.com/superagent-ai/grok-cli/blob/fb97af83f06dca873281d60168430f06c8de6324/src/utils/side-question.ts)：独立取消信号；模型支持时输出上限为 2048 tokens；不提供工具。
-- [Grok CLI 主会话压缩](https://github.com/superagent-ai/grok-cli/blob/fb97af83f06dca873281d60168430f06c8de6324/src/agent/compaction.ts)：估算 token、保留近期内容、把新内容更新进旧摘要，并处理跨回合截断。
-- [OpenCode 会话压缩](https://github.com/anomalyco/opencode/blob/b3f1a96c6dd7adeb28b36dd11add1998fc84d67b/packages/core/src/session/compaction.ts)：完整请求估算、输出/缓冲预留、近期内容加滚动摘要、无工具摘要请求；该实现默认近期预算 8000、摘要输出上限 4096 tokens。
-- [OpenCode 溢出恢复](https://github.com/anomalyco/opencode/blob/b3f1a96c6dd7adeb28b36dd11add1998fc84d67b/packages/core/src/session/runner/llm.ts)：尚未开始助手输出时才尝试溢出恢复，恢复后的调用不再进入同一溢出恢复路径。
+- [Contexto lateral do Grok CLI](https://github.com/superagent-ai/grok-cli/blob/fb97af83f06dca873281d60168430f06c8de6324/src/agent/agent.ts#L739): extrai trechos das mensagens de usuário e assistente mais recentes, com orçamento de aproximadamente 2000 caracteres e no máximo 400 caracteres por item. Não mantém histórico contínuo de perguntas e respostas laterais nesse caminho.
+- [Requisição independente do Grok CLI](https://github.com/superagent-ai/grok-cli/blob/fb97af83f06dca873281d60168430f06c8de6324/src/utils/side-question.ts): sinal de cancelamento independente; limite de saída de 2048 tokens quando o modelo suporta; não fornece ferramentas.
+- [Compactação da sessão principal do Grok CLI](https://github.com/superagent-ai/grok-cli/blob/fb97af83f06dca873281d60168430f06c8de6324/src/agent/compaction.ts): estima tokens, preserva conteúdo recente, atualiza o novo conteúdo no resumo antigo e trata truncamento entre turnos.
+- [Compactação de sessão do OpenCode](https://github.com/anomalyco/opencode/blob/b3f1a96c6dd7adeb28b36dd11add1998fc84d67b/packages/core/src/session/compaction.ts): estimativa da requisição completa, reserva de saída/buffer, conteúdo recente mais resumo contínuo, requisição de resumo sem ferramentas; essa implementação usa por padrão orçamento recente de 8000 e limite de saída do resumo de 4096 tokens.
+- [Recuperação de overflow do OpenCode](https://github.com/anomalyco/opencode/blob/b3f1a96c6dd7adeb28b36dd11add1998fc84d67b/packages/core/src/session/runner/llm.ts): só tenta recuperação de overflow quando a saída do assistente ainda não começou; a chamada recuperada não entra novamente no mesmo caminho de recuperação de overflow.
 
-ARTEX 借鉴独立输出预算、近期内容与滚动摘要、有限恢复的做法。保持 norma v0.3.6 的结构化消息与工具配对，不照搬 Grok 的文本摘录；不把 OpenCode 的主会话压缩事件写入 ARTEX 主 transcript。
+O ARTEX adota a abordagem de orçamento de saída independente, conteúdo recente com resumo contínuo e recuperação limitada. Mantém as mensagens estruturadas e o pareamento de ferramentas do norma v0.3.6, sem copiar a extração de texto do Grok; não grava os eventos de compactação da sessão principal do OpenCode no transcript principal do ARTEX.
 
-## 请求预算与执行
+## Orçamento e execução da requisição
 
-- 消息沿用 norma 的按内容块 UTF-8 字节估算及 4/3 余量；额外计入系统提示、工具 schema 和消息封装开销。估算不是模型精确 token 计数。
-- 旁路输出默认最多 8192 tokens，也不超过主配置已设的输出上限。可用服务环境变量 `ARTEX_BTW_MAX_OUTPUT_TOKENS` 设置 256–32768 的上限；不会修改产品默认模型或主任务参数。
-- 输入预算为上下文窗口减去输出上限和安全余量；未知窗口使用平台默认 200K。安全余量为窗口的 5%，最小 128、最大 8192 tokens。
-- 成功问答按递增序号每批最多加载 20 组。最多保留 20 组原文，其 token 预算最多为输入预算的 1/4，且不超过 16K。
-- 超额问答更新到滚动摘要。摘要带历史来源与上下文时间；历史助手回答不等同于新的工具证据，冲突时优先依据最新主快照。
-- 主上下文仍过长时，仅摘要副本中的旧消息，近期最多保留 8K tokens；截取点不会拆开工具调用与结果。过大的单组会整体进入摘要。
-- 摘要输入按实际剩余窗口进行 UTF-8 安全分块，首次输出上限 2048 tokens。空摘要、截断或摘要过长时，用原材料自动重试一次：输出预算提高到 8192 tokens，并要求正文精简到 600 tokens 内。分块提前预留重试所需的输出和提示词空间；不把失败的半段摘要当作下一次输入。工具调用和 Provider 错误直接失败，任何不合格摘要均不写缓存。单次旁路最多 12 次摘要调用（含重试），并受同一 120 秒超时限制；达到上限会明确失败，不无限循环。
-- 若模型首次返回上下文超限且尚未输出文本或工具调用，进一步缩减后最多重试一次；若估算大小没有下降，立即停止恢复。其他模型错误和部分流式输出不触发该恢复。
-- 所有已取得用量，包括摘要、失败尝试和取消时的用量，累加到同一旁路请求。Provider 不返回用量时仍只能记录零，不能把估算伪装成实际用量。
+- As mensagens seguem a estimativa do norma por bytes UTF-8 dos blocos de conteúdo e a margem de 4/3; também são contabilizados o prompt de sistema, o schema das ferramentas e a sobrecarga de encapsulamento das mensagens. A estimativa não é uma contagem exata de tokens do modelo.
+- A saída lateral tem por padrão no máximo 8192 tokens e não excede o limite de saída já definido na configuração principal. A variável de ambiente do serviço `ARTEX_BTW_MAX_OUTPUT_TOKENS` permite definir um limite entre 256 e 32768; não altera o modelo padrão do produto nem os parâmetros da tarefa principal.
+- O orçamento de entrada é a janela de contexto menos o limite de saída e a margem de segurança; janelas desconhecidas usam o padrão da plataforma de 200K. A margem de segurança é 5% da janela, com mínimo de 128 e máximo de 8192 tokens.
+- Perguntas e respostas bem-sucedidas são carregadas em lotes de no máximo 20 grupos, em ordem crescente de número de sequência. No máximo 20 grupos de texto original são mantidos, com orçamento de tokens de no máximo 1/4 do orçamento de entrada e não superior a 16K.
+- Perguntas e respostas excedentes são atualizadas no resumo contínuo. O resumo inclui a origem histórica e o horário de contexto; respostas antigas do assistente não equivalem a novas evidências de ferramentas e, em caso de conflito, prevalece o snapshot principal mais recente.
+- Se o contexto principal ainda for longo demais, apenas as mensagens antigas da cópia do resumo são resumidas, mantendo no máximo 8K tokens recentes; o ponto de corte não separa chamadas de ferramentas de seus resultados. Um único grupo grande demais entra inteiro no resumo.
+- A entrada do resumo é dividida em blocos seguros em UTF-8 conforme a janela restante real, com limite inicial de saída de 2048 tokens. Se o resumo vier vazio, truncado ou longo demais, o material original é usado para uma nova tentativa automática: o orçamento de saída sobe para 8192 tokens e exige-se que o corpo seja reduzido para no máximo 600 tokens. O particionamento reserva antecipadamente o espaço de saída e de prompt necessário para a nova tentativa; um resumo parcial com falha não é usado como entrada da próxima tentativa. Chamadas de ferramentas e erros do Provider falham diretamente, e nenhum resumo inválido é gravado no cache. Uma única execução lateral faz no máximo 12 chamadas de resumo (incluindo novas tentativas) e está sujeita ao mesmo timeout de 120 segundos; ao atingir o limite, falha explicitamente, sem loop infinito.
+- Se o modelo retornar pela primeira vez um erro de contexto excedido e ainda não tiver emitido texto ou chamadas de ferramentas, reduz-se mais e tenta-se novamente no máximo uma vez; se o tamanho estimado não diminuir, a recuperação é interrompida imediatamente. Outros erros do modelo e saídas parciais em streaming não acionam essa recuperação.
+- Todo uso já obtido, incluindo resumos, tentativas com falha e uso no cancelamento, é acumulado na mesma requisição lateral. Quando o Provider não retorna uso, ainda só é possível registrar zero; a estimativa não pode ser apresentada como uso real.
 
-## 持久化与界面
+## Persistência e interface
 
-`side_question_sessions.memory` 保存旧问答摘要、覆盖的 ordinal，以及按快照身份缓存的主上下文摘要。`side_question_requests.context_info` 保存准备阶段、实际回放组数、摘要使用情况和预算估算。
+`side_question_sessions.memory` armazena o resumo de perguntas e respostas antigas, os ordinals cobertos e o resumo do contexto principal em cache por identidade de snapshot. `side_question_requests.context_info` armazena a fase de preparação, o número real de grupos reproduzidos, o uso de resumos e as estimativas de orçamento.
 
-摘要只在原请求仍运行且清理版本匹配时保存；清空同时清除缓存，迟到写入不会恢复已清理数据。新快照不复用旧快照摘要。摘要字段随 v3 任务归档保存；恢复旧 v3 缺失字段时补空对象，v1/v2 继续兼容。
+O resumo só é salvo se a requisição original ainda estiver em execução e a versão de limpeza corresponder; a limpeza também apaga o cache, e gravações atrasadas não restauram dados já limpos. Um novo snapshot não reutiliza o resumo do snapshot antigo. Os campos de resumo são salvos junto com o arquivamento de tarefas v3; ao restaurar um v3 antigo sem os novos campos, preenche-se um objeto vazio, e v1/v2 continuam compatíveis.
 
-POST 先接纳并返回请求，准备与压缩在后台执行，不持有准入锁或数据库事务。SSE/历史显示准备、整理问答、压缩副本、回答阶段；压缩失败作为该旁路请求的失败终态保存。前端保留错误并恢复本次失败问题的草稿，不用悬浮通知遮挡输入框；历史轮询不再清掉提交错误。
+O POST primeiro aceita e retorna a requisição; a preparação e a compactação são executadas em segundo plano, sem manter o lock de admissão ou transação de banco de dados. O SSE/histórico exibe as fases de preparação, organização de perguntas e respostas, compactação da cópia e resposta; uma falha de compactação é salva como estado terminal de falha dessa requisição lateral. O frontend mantém o erro e restaura o rascunho da pergunta que falhou nesta execução, sem usar notificações flutuantes que cubram a caixa de entrada; o polling do histórico não apaga mais o erro de envio.
 
-## 2026-11-11 摘要失败排查
+## Investigação de falhas de resumo em 2026-11-11
 
-原来的“旁路摘要未完整生成，请重试”合并了空正文、`max_tokens` / `length` 截断和工具调用三个不同原因，任一摘要分块失败都会阻止正式回答。首次提问遇到过长主快照也会触发摘要，不仅是旁路历史超过 20 组时。固定 2048 tokens 且没有摘要恢复，使用户手动重试仍可能重走相同失败路径。
+A mensagem original "O resumo lateral não foi gerado completamente, tente novamente" agrupava três causas diferentes: corpo vazio, truncamento por `max_tokens` / `length` e chamadas de ferramentas; a falha de qualquer bloco de resumo impedia a resposta formal. A primeira pergunta também acionava o resumo ao encontrar um snapshot principal longo demais, não apenas quando o histórico lateral ultrapassava 20 grupos. Com 2048 tokens fixos e sem recuperação de resumo, uma nova tentativa manual do usuário ainda podia percorrer o mesmo caminho de falha.
 
-`Thinking=disabled` 是请求意图，不能保证所有兼容端点停止推理。例如当前 norma v0.4.3 的 Chat Completions 适配器仍透传 profile 的 `reasoning_effort`；推理可能消耗输出预算。提高恢复预算用于容纳这种情况，摘要正文仍须符合原有 2200 tokens 估算上限。最终错误现在区分输出截断（含预算及停止原因）、无正文、工具调用和摘要过长。
+`Thinking=disabled` é uma intenção da requisição e não garante que todos os endpoints compatíveis parem o raciocínio. Por exemplo, o adaptador atual de Chat Completions do norma v0.4.3 ainda repassa o `reasoning_effort` do profile; o raciocínio pode consumir o orçamento de saída. O aumento do orçamento de recuperação serve para acomodar esse caso, e o corpo do resumo ainda deve respeitar o limite original de estimativa de 2200 tokens. O erro final agora distingue truncamento de saída (incluindo orçamento e motivo de parada), ausência de corpo, chamadas de ferramentas e resumo longo demais.
 
-以上是代码路径和模拟 Provider 回归所确认的失败机制。本地测试库没有旁路请求或对应模型调用记录，不能据此判定用户现场具体属于哪一类，也不能量化发生频率。
+O acima é o mecanismo de falha confirmado pelos caminhos de código e pela regressão com Provider simulado. O banco de testes local não tem requisições laterais nem registros de chamadas de modelo correspondentes, portanto não é possível determinar a qual categoria específica pertence o caso do usuário em campo nem quantificar a frequência.
 
-本次验证：`go test -race ./sidequestion -count=1` 和后端构建通过；新增用例覆盖空正文、仅思考、两种截断原因、摘要过长的恢复，以及 UTF-8 多分块、32K/200K 窗口、取消、共享调用上限、失败用量和缓存完整性。隔离 PostgreSQL 下运行旁路及归档相关的 db/server/agent 测试，33 个测试及子测试通过、无跳过。`TestSideTaskArchiveVersions`（含三个子测试）和 `TestSideTaskContextModelUnavailableIsDistinct` 失败；通过 Go overlay 使用起始提交 `5860bf8` 的摘要代码与测试重跑，失败项及通过数一致，属于已有基线问题。本次未调用真实模型或部署服务。
+Verificação desta alteração: `go test -race ./sidequestion -count=1` e a build do backend passaram; os novos casos cobrem corpo vazio, apenas raciocínio, os dois motivos de truncamento, recuperação de resumo longo demais, além de múltiplos blocos UTF-8, janelas de 32K/200K, cancelamento, limite compartilhado de chamadas, uso em falhas e integridade do cache. Em PostgreSQL isolado, os testes de db/server/agent relacionados a perguntas laterais e arquivamento passaram: 33 testes e subtestes, sem skips. `TestSideTaskArchiveVersions` (incluindo três subtestes) e `TestSideTaskContextModelUnavailableIsDistinct` falharam; ao reexecutar com o código de resumo e os testes do commit inicial `5860bf8` via overlay do Go, os itens com falha e a contagem de aprovações foram os mesmos, tratando-se de um problema de baseline já existente. Nesta alteração não foram chamados modelos reais nem serviços implantados.
 
-## 验证记录
+## Registro de verificação
 
-- 19/20/21/50 组回放、跨 20 组旧结论保留、摘要缓存重启复用：自动化通过。
-- 超长中文回答和代码上下文、分块请求预算、工具配对、快照不变、新快照缓存失效：自动化通过。
-- 摘要失败/取消/截断/超长/工具返回、清空竞争、调用上限、仅一次溢出恢复及部分流不重试：自动化通过。
-- 独立 PostgreSQL 的分页、重启、v1/v2/v3 归档、摘要缓存与预算元数据归档恢复、旧 v3 缺少新字段、20 个父会话共享四个并发名额：通过。
-- Go 候选服务构建、前端 TypeScript 检查、修改组件的 Biome 检查，以及独立目录中的 Next.js 生产构建：通过。
-- 内置浏览器使用独立 UI 夹具，在 1280×720 和 390×844 验证整理阶段、摘要范围提示、失败后草稿恢复、无悬浮错误通知、无横向溢出和控制台无错误。临时夹具已移除。
-- 只读回放本机现有 Worker 快照，新预算检查通过；例如 Worker #3 的 293085 字符快照不再被本地字符计数误判拒绝。此项没有外部模型调用。
-- 本次将私有 Worker 快照发送到 Grok 的真实对话测试被自动审批审查拒绝，未执行，不作为通过项。
-- 2026-09-11 00:37 按用户要求重启本机后端，沿用原数据库、数据目录和登录配置。运行文件与候选二进制 SHA-256 一致；后端及前端代理的 `/api/health` 均返回正常。
+- Reprodução de 19/20/21/50 grupos, preservação de conclusões antigas entre 20 grupos, reutilização do cache de resumo após reinício: aprovado automaticamente.
+- Respostas longas em chinês e contexto de código, orçamento de requisição particionada, pareamento de ferramentas, snapshot inalterado, invalidação do cache em novo snapshot: aprovado automaticamente.
+- Falha/cancelamento/truncamento/resumo longo demais/retorno de ferramentas no resumo, corrida de limpeza, limite de chamadas, apenas uma recuperação de overflow e não repetição em fluxo parcial: aprovado automaticamente.
+- Em PostgreSQL independente: paginação, reinício, arquivamento v1/v2/v3, restauração de cache de resumo e metadados de orçamento, v3 antigo sem os novos campos, 20 sessões pai compartilhando quatro vagas concorrentes: aprovado.
+- Build do serviço candidato em Go, verificação TypeScript do frontend, verificação Biome dos componentes alterados e build de produção Next.js em diretório independente: aprovado.
+- O navegador integrado, usando um fixture de UI independente, validou em 1280×720 e 390×844 as fases de organização, o aviso de escopo do resumo, a restauração do rascunho após falha, a ausência de notificações flutuantes de erro, a ausência de overflow horizontal e a ausência de erros no console. O fixture temporário foi removido.
+- Reprodução somente leitura do snapshot existente do Worker local: a nova verificação de orçamento passou; por exemplo, o snapshot de 293085 caracteres do Worker #3 não é mais rejeitado erroneamente pela contagem local de caracteres. Este item não envolveu chamadas a modelos externos.
+- O teste de conversa real que enviaria o snapshot privado do Worker ao Grok foi recusado pela revisão de aprovação automática nesta alteração, não foi executado e não conta como aprovado.
+- Em 2026-09-11 00:37, o backend local foi reiniciado conforme solicitado pelo usuário, mantendo o banco de dados, o diretório de dados e a configuração de login originais. O SHA-256 do arquivo em execução coincide com o do binário candidato; o `/api/health` do backend e do proxy do frontend retornaram normal.
 
-验证命令（仅使用独立测试库）：
+Comandos de verificação (usando apenas banco de testes independente):
 
 ```sh
 go test -race ./sidequestion ./db ./server -run 'TestSide|TestCheckpoint|TestSnapshot|TestBuildRequest|TestService|TestMainSide|TestTaskArchive' -count=1
@@ -63,4 +63,4 @@ npx tsc --noEmit
 npm run build -- --webpack
 ```
 
-前端生产构建使用独立副本，避免覆盖当前预览的 `.next`。候选服务位于 `/private/tmp/artex-btw-budget-candidate`，已复制到 `/private/tmp/artex-btw-preview/artex` 并启动；原二进制备份为同目录下的 `artex.before-context-budget`。
+A build de produção do frontend usa uma cópia independente para evitar sobrescrever o `.next` da pré-visualização atual. O serviço candidato está em `/private/tmp/artex-btw-budget-candidate`, foi copiado para `/private/tmp/artex-btw-preview/artex` e iniciado; o backup do binário original é `artex.before-context-budget` no mesmo diretório.

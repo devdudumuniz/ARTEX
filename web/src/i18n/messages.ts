@@ -28,6 +28,7 @@ export const messages = {
   "common.close": ["关闭", "Close", "Fechar"],
   "common.loading": ["加载中…", "Loading…", "Carregando…"],
   "common.search": ["搜索", "Search", "Pesquisar"],
+  "upload.marker": ["上传文件（绝对路径）", "[Upload file (absolute path)]", "[Upload file (caminho absoluto)]"],
   "common.all": ["全部", "All", "Todos"],
   "common.other": ["其他", "Other", "Outros"],
   "common.previous": ["上一页", "Previous page", "Página anterior"],
