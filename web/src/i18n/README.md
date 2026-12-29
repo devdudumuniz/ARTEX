@@ -40,6 +40,19 @@ A ferramenta de operação de navegador retornou duas vezes `Local browser use i
 
 ## Verificação
 
+### Como conferir uma alteração de idioma
+
+Ao revisar uma tela, separe os textos da interface dos valores que ela exibe. Por exemplo, a tradução do título de uma coluna pode mudar sem alterar a data, o número ou o texto digitado pelo usuário.
+
+| Caso | Onde conferir | Resultado esperado |
+|---|---|---|
+| Novo rótulo ou mensagem com parâmetros | [Recursos](./messages.ts) e [catálogo de telas](./screen-catalog.json) | As duas traduções usam os mesmos parâmetros. Uma contagem funciona tanto no singular quanto no plural. |
+| Busca nas configurações | [Busca](./settings-search.ts) e [testes de idioma](./i18n.test.cjs) | O mesmo item aparece ao pesquisar pelo termo chinês ou inglês, independentemente do idioma da tela. |
+| Modal aberto durante a troca de idioma | [Testes de páginas](./screen-pages.test.cjs) e [verificação por página](./PAGE-AUDIT.md) | O título e os botões mudam de idioma. O campo já preenchido conserva o valor. |
+| Mensagens do sistema e exportações CSV ou Markdown | Verificação separada com exemplos sintéticos | Compare os rótulos com os dados originais. Abra o arquivo gerado para conferir os cabeçalhos no próprio CSV ou Markdown. |
+
+Registre na verificação por página a revisão avaliada, os idiomas comparados e os casos ainda pendentes. Se a verificação cobriu apenas o catálogo de textos, deixe explícito quais telas e formatos de exportação ainda precisam de conferência.
+
 No diretório `web`, executar `npm run test:i18n`, `node --test src/lib/api-*.test.cjs`, `npx tsc --noEmit --incremental false`, `npm run build:static`.
 
 Na raiz do repositório, executar `go test ./server -run 'TestBasicAuth|TestEgress|TestChatMention|TestValidatePassword|TestProductError|TestPasswordValidationCodes' -count=1`.
